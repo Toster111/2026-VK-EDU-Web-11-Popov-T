@@ -1,0 +1,28 @@
+{% extends 'core/layout.html' %}
+
+{% block title %}Авторизация{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Вход</h1>
+
+    <!-- Блок ошибки оставлен для настройки через messages framework в будущем -->
+    <form class="auth-form" method="post">
+        {% csrf_token %} <!-- ДОБАВЛЕНО -->
+        <div class="form-group">
+            <label for="login">Логин</label>
+            <input type="text" id="login" name="username" placeholder="Введите логин" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Пароль</label>
+            <input type="password" id="password" name="password" placeholder="Введите пароль" required>
+        </div>
+
+        <button type="submit" class="btn-submit">Войти</button>
+
+        <p class="form-hint">
+            Нет аккаунта? <a href="{% url 'signup' %}">Создать новый</a>
+        </p>
+    </form>
+</section>
+{% endblock %}

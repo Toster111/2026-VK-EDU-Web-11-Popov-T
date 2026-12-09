@@ -1,0 +1,22 @@
+<article class="question">
+    <div class="question-content">
+        <h3 class="question-title">
+            <a href="{% url 'index' question.id %}">{{ question.header }}</a>
+        </h3>
+        <p class="question-text">{{ question.text|truncatechars:50 }}</p>
+        <div class="question-meta-base">
+            <!-- ИСПРАВЛЕНО: Перебор тегов через .all и вывод tag.name -->
+            {% for tag in question.tags.all %}
+                <a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a>
+            {% endfor %}
+            <!-- ИСПРАВЛЕНО: Автор - это Profile, идем через .user.username -->
+            <span class="author">👤 {{ question.author.user.username }}</span>
+            <span class="date">📅 {{ question.date|date:"d.m.Y H:i" }}</span>
+        </div>
+    </div>
+    <div class="rating">
+        <button class="btn up">▲</button>
+        <span class="score">{{ question.rating }}</span>
+        <button class="btn down">▼</button>
+    </div>
+</article>
