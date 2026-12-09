@@ -21,11 +21,15 @@
         {% block user %}
         {% if user.is_authenticated %}
         <div class="user-block">
-            <div class="user-avatar">👤</div>
+            <div class="user-avatar">
+                {% if user.profile.avatar %}
+                    <img src="{{ user.profile.avatar.url }}" alt="Аватар" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                {% else %}
+                    👤
+                {% endif %}
+            </div>
             <div class="user-info">
-                <span class="user-name">{{ user.username }}</span>
-                <div class="user-links">
-                </div>
+                <a href="{% url 'profile' %}" class="user-name">{{ user.username }}</a>
             </div>
         </div>
         {% else %}
@@ -45,7 +49,7 @@
             <hr>
             <ul class="list-of-tags">
                 {% for tag in popular_tags %}
-                <li><a href="{% url 'tags' tag=tag.name %}" class="tag">{{ tag.name }}</a></li>
+                <li><a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a></li>
                 {% endfor %}
             </ul>
         </div>
@@ -55,7 +59,8 @@
             <hr>
             <ul class="best-members">
                 {% for member in best_members %}
-                <li><a href="#">{{ member.username }}</a></li>
+                <!-- ИСПРАВЛЕНО: member - это Profile, поэтому идем через .user -->
+                <li><a href="#">{{ member.user.username }}</a></li>
                 {% endfor %}
             </ul>
         </div>

@@ -5,11 +5,13 @@
         </h3>
         <p class="question-text">{{ question.text|truncatechars:50 }}</p>
         <div class="question-meta-base">
-            {% for tag in question.tag %}
-                <a href="{% url 'tags' tag %}" class="tag">{{ tag }}</a>
+            <!-- ИСПРАВЛЕНО: Перебор тегов через .all и вывод tag.name -->
+            {% for tag in question.tags.all %}
+                <a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a>
             {% endfor %}
-            <span class="author">👤 {{ question.author }}</span>
-            <span class="date">📅 {{ question.date }}</span>
+            <!-- ИСПРАВЛЕНО: Автор - это Profile, идем через .user.username -->
+            <span class="author">👤 {{ question.author.user.username }}</span>
+            <span class="date">📅 {{ question.date|date:"d.m.Y H:i" }}</span>
         </div>
     </div>
     <div class="rating">

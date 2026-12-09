@@ -1,18 +1,12 @@
 {% extends 'questions/layout.html' %}
 
-{% block title %}Поиск по тегу{% endblock %}
-
-{% block user %}
-<div class="user-block">
-    <div class="user-info">
-        <a href="{% url 'profile' %}" class="profile" title="Профиль"></a>
-        <span class="user-name">Dr. Pepper</span>
-    </div>
-</div>
-{% endblock %}
+{% block title %}Поиск по тегу {{ current_tag }}{% endblock %}
 
 {% block main %}
     <section class="questions">
+        <div class="head-question">
+            <h2>Вопросы с тегом: <span class="tag">{{ current_tag }}</span></h2>
+        </div>
         <div class="container">
             {% for question in questions %}
             {% include 'questions/partials/questions.html' with question=question %}
