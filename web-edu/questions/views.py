@@ -32,7 +32,7 @@ def ask(request):
 
 def index(request, question_id):
     question = get_object_or_404(Question.objects.with_related(), pk=question_id)
-    page_obj = paginate(Answer.objects.for_question(question), request)
+    page_obj = paginate(Answer.objects.for_question(question), request, per_page=4)
     return render(request, 'questions/index.html',
                   {'question': question, 'answers': page_obj.object_list, 'page_obj': page_obj})
 
