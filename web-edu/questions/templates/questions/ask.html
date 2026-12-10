@@ -1,0 +1,45 @@
+{% extends 'questions/layout.html' %}
+
+{% block title %}Создание вопроса{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Создание нового вопроса</h1>
+
+    <form class="auth-form question-form" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-error">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-group vertical">
+            <label for="q-title">Заголовок</label>
+            <input type="text" id="q-title" name="header" placeholder="Кратко опишите суть вопроса"
+                   value="{{ form.header.value|default_if_none:'' }}" required>
+            <span class="field-hint">Хороший заголовок помогает быстрее получить ответ</span>
+            {% for error in form.header.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="form-group vertical">
+            <label for="q-body">Описание</label>
+            <textarea id="q-body" name="text" rows="8"
+                      placeholder="Подробно опишите проблему, приведите примеры кода..." required>{{ form.text.value|default_if_none:'' }}</textarea>
+            <span class="field-hint">Поддерживается Markdown-разметка</span>
+            {% for error in form.text.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="form-group vertical">
+            <label for="q-tags">Теги</label>
+            <input type="text" id="q-tags" name="tags" placeholder="C++, Python, алгоритмы (через запятую)"
+                   value="{{ form.tags.value|default_if_none:'' }}" required>
+            <span class="field-hint">До 5 тегов, разделённых запятой</span>
+            {% for error in form.tags.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn-submit">Опубликовать вопрос</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'questions/layout.html' %}
+
+{% block title %}Поиск по тегу {{ current_tag }}{% endblock %}
+
+{% block main %}
+    <section class="questions">
+        <div class="head-question">
+            <h2>Вопросы с тегом: <span class="tag">{{ current_tag }}</span></h2>
+        </div>
+        <div class="container">
+            {% for question in questions %}
+            {% include 'questions/partials/questions.html' with question=question %}
+            {% endfor %}
+        </div>
+        {% include 'questions/partials/pagination.html' %}
+    </section>
+{% endblock %}

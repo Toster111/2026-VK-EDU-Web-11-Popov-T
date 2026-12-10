@@ -1,0 +1,16 @@
+*.sqlite3
+db.sqlite3
+/media/
+/static/
+.idea/
+.vscode/
+.DS_Store
+*.log
+venv/
+.venv/
+.vk_proj/
+__pycache__/
+*.pyc
+.env
+.env.local
+.env.docker

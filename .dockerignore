@@ -1,0 +1,6 @@
+.vk_proj/
+__pycache__/
+*.pyc
+.git/
+.env.local
+db.sqlite3
