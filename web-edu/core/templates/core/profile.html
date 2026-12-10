@@ -10,14 +10,17 @@
         {% csrf_token %}
 
         <div class="form-group">
-            <label>Логин</label>
-            <input type="text" value="{{ user.username }}" readonly>
-            <span class="field-hint">Логин нельзя изменить</span>
+            <label for="prof-username">Ник</label>
+            <input type="text" id="prof-username" name="username"
+                   value="{{ form.username.value|default_if_none:'' }}" required>
+            {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
 
         <div class="form-group">
             <label for="prof-email">Email</label>
-            <input type="email" id="prof-email" name="email" value="{{ user.email }}" required>
+            <input type="email" id="prof-email" name="email"
+                   value="{{ form.email.value|default_if_none:'' }}" required>
+            {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
 
         <div class="form-group avatar-group">
@@ -33,13 +36,19 @@
                     <label for="prof-avatar" class="btn-choose">Выбрать</label>
                 </div>
             </div>
+            <span class="field-hint">JPG, PNG, GIF или WEBP, не больше 2 МБ</span>
+            {% for error in form.avatar.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
 
         <div class="confims">
             <button type="submit" class="btn-submit">Сохранить</button>
-            <!-- Кнопка выхода обычно должна быть ссылкой или POST-формой, ведущей на /logout/ -->
-            <a href="{% url 'logout' %}" class="btn-out">Выйти</a>
+            <button type="submit" form="logout-form" class="btn-out">Выйти</button>
         </div>
+    </form>
+
+    <form id="logout-form" method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'base' %}">
     </form>
 </section>
 {% endblock %}

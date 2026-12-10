@@ -1,4 +1,5 @@
 import random
+from datetime import timezone as dt_timezone
 
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
@@ -13,7 +14,7 @@ BATCH = 10_000
 
 
 class Command(BaseCommand):
-    help = 'Заполняет БД тестовыми данными: fill_db [ratio]'
+    help = 'Заполняет БД тестовыми данными: python manage.py fill_db <ratio>'
 
     def add_arguments(self, parser):
         parser.add_argument('ratio', type=int)
@@ -21,55 +22,41 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         r = opts['ratio']
         fake = Faker('ru_RU')
-        pwd = make_password('test1234')  # один хэш на всех
+        pwd = make_password('test1234')  # один хэш на всех, иначе будет очень долго
 
-        # Чтобы не было ошибки при повторном запуске, можно добавить очистку (опционально)
-        # self.stdout.write("Очистка старых данных...")
-        # User.objects.filter(username__startswith='user').delete()
-        # Tag.objects.all().delete()
-        # Question.objects.all().delete()
-
-        self.stdout.write("Создание пользователей...")
         User.objects.bulk_create(
             [User(username=f'user{i}', email=f'user{i}@example.com', password=pwd)
              for i in range(r)], batch_size=BATCH)
-
         user_ids = list(User.objects.filter(username__startswith='user')
                         .values_list('id', flat=True))
         Profile.objects.bulk_create([Profile(user_id=u) for u in user_ids], batch_size=BATCH)
         profiles = list(Profile.objects.values_list('id', flat=True))
 
-        self.stdout.write("Создание тегов...")
         Tag.objects.bulk_create([Tag(name=f'{fake.word()}-{i}') for i in range(r)],
                                 batch_size=BATCH)
         tag_ids = list(Tag.objects.values_list('id', flat=True))
 
-        self.stdout.write("Создание вопросов...")
         Question.objects.bulk_create([
             Question(author_id=random.choice(profiles),
                      header=fake.sentence(nb_words=6)[:255],
                      text=fake.paragraph(nb_sentences=5),
-                     date=fake.date_time_between(start_date='-1y', tzinfo=None),
-                     views=random.randint(0, 1000)) # <-- ДОБАВИЛИ views
+                     date=fake.date_time_between(start_date='-1y', tzinfo=dt_timezone.utc))
             for _ in range(r * 10)], batch_size=BATCH)
         q_ids = list(Question.objects.values_list('id', flat=True))
 
-        self.stdout.write("Привязка тегов...")
         Through = Question.tags.through
         Through.objects.bulk_create([
             Through(question_id=q, tag_id=t)
             for q in q_ids for t in random.sample(tag_ids, k=min(3, len(tag_ids)))
         ], batch_size=BATCH)
 
-        self.stdout.write("Создание ответов...")
         Answer.objects.bulk_create([
             Answer(question_id=random.choice(q_ids), author_id=random.choice(profiles),
-                   content=fake.paragraph(nb_sentences=3),
-                   is_correct=random.choice([True, False, False, False, False])) # <-- ДОБАВИЛИ is_correct
+                   content=fake.paragraph(nb_sentences=3))
             for _ in range(r * 100)], batch_size=BATCH)
         a_ids = list(Answer.objects.values_list('id', flat=True))
 
-        self.stdout.write("Создание лайков...")
+        # лайки: пары (пользователь, объект) уникальны, поэтому набираем в множества
         total = r * 200
         q_pairs, a_pairs = set(), set()
         while len(q_pairs) + len(a_pairs) < total:
@@ -78,29 +65,21 @@ class Command(BaseCommand):
             else:
                 a_pairs.add((random.choice(profiles), random.choice(a_ids)))
         QuestionLike.objects.bulk_create(
-            [QuestionLike(user_id=u, question_id=q, value=1) for u, q in q_pairs], batch_size=BATCH)
+            [QuestionLike(user_id=u, question_id=q) for u, q in q_pairs], batch_size=BATCH)
         AnswerLike.objects.bulk_create(
-            [AnswerLike(user_id=u, answer_id=a, value=1) for u, a in a_pairs], batch_size=BATCH)
+            [AnswerLike(user_id=u, answer_id=a) for u, a in a_pairs], batch_size=BATCH)
 
-        self.stdout.write("Обновление счетчиков...")
-        # пересчёт денормализованных счётчиков
+        # пересчёт счётчиков: по одному запросу на таблицу
         q_t, a_t = Question._meta.db_table, Answer._meta.db_table
         ql_t, al_t = QuestionLike._meta.db_table, AnswerLike._meta.db_table
-        t_t = Tag._meta.db_table
-        th_t = Through._meta.db_table # Таблица связи тегов и вопросов
-
+        tag_t, thr_t = Tag._meta.db_table, Through._meta.db_table
         with connection.cursor() as c:
-            # Обновляем рейтинг вопросов и количество ответов
             c.execute(f'''UPDATE {q_t} q SET
-                rating = (SELECT COUNT(*) FROM {ql_t} l WHERE l.question_id = q.id),
-                answers_count = (SELECT COUNT(*) FROM {a_t} a WHERE a.question_id = q.id)''')
-
-            # Обновляем рейтинг ответов
+                rating = (SELECT COALESCE(SUM(l.value), 0) FROM {ql_t} l WHERE l.question_id = q.id),
+                answers_count = (SELECT COALESCE(SUM(l.value), 0) FROM {a_t} a WHERE a.question_id = q.id)''')
             c.execute(f'''UPDATE {a_t} a SET
-                rating = (SELECT COUNT(*) FROM {al_t} l WHERE l.answer_id = a.id)''')
+                rating = (SELECT COALESCE(SUM(l.value), 0) FROM {al_t} l WHERE l.answer_id = a.id)''')
+            c.execute(f'''UPDATE {tag_t} t SET
+                popularity = (SELECT COALESCE(SUM(l.value), 0) FROM {thr_t} x WHERE x.tag_id = t.id)''')
 
-            # Обновляем популярность тегов (сколько раз тег привязан к вопросу) <-- ДОБАВИЛИ
-            c.execute(f'''UPDATE {t_t} t SET popularity = (
-                SELECT COUNT(*) FROM {th_t} th WHERE th.tag_id = t.id)''')
-
-        self.stdout.write(self.style.SUCCESS('Готово! База данных успешно заполнена.'))
+        self.stdout.write(self.style.SUCCESS('Готово'))

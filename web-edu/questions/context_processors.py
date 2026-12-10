@@ -1,4 +1,3 @@
-# questions/context_processors.py
 from django.core.cache import cache
 from django.db.models import Count
 

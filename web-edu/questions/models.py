@@ -1,20 +1,31 @@
-from django.contrib import auth
-from django.db import models
+from django.db import models, transaction
+from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Profile
 
-User = auth.get_user_model()
+ANSWERS_PER_PAGE = 5
 
-class Defaul_Model(models.Model):
-    date = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
-        abstract = True
+class AlreadyVoted(Exception):
+    pass
+
+
+class VotableMixin:
+    @transaction.atomic
+    def vote(self, profile, value):
+        """Один голос на пользователя. Возвращает новый рейтинг."""
+        _, created = self.likes.get_or_create(user=profile, defaults={'value': value})
+        if not created:
+            raise AlreadyVoted()
+        type(self)._default_manager.filter(pk=self.pk).update(rating=F('rating') + value)
+        self.refresh_from_db(fields=['rating'])
+        return self.rating
+
 
 class Tag(models.Model):
-    name = models.CharField(max_length=50, unique=True)
+    name = models.CharField('Название', max_length=50, unique=True)
     popularity = models.PositiveIntegerField('Популярность', default=0, db_index=True)
 
     class Meta:
@@ -23,6 +34,7 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class QuestionManager(models.Manager):
     def with_related(self):
@@ -38,14 +50,15 @@ class QuestionManager(models.Manager):
         return self.with_related().filter(tags__name=tag_name).order_by('-rating', '-id')
 
 
-class Question(Defaul_Model):
-    author = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='questions')
-    header = models.CharField(max_length=255)
-    text = models.TextField()
-    tags = models.ManyToManyField(Tag, related_name='questions') # Сама создаст Question_Tag
-    rating = models.IntegerField(default=0)
-    answers_count = models.IntegerField(default=0)
-    views = models.IntegerField(default=0)
+class Question(VotableMixin, models.Model):
+    header = models.CharField('Заголовок', max_length=255)
+    text = models.TextField('Текст')
+    author = models.ForeignKey(Profile, on_delete=models.CASCADE,
+                               related_name='questions', verbose_name='Автор')
+    tags = models.ManyToManyField(Tag, related_name='questions', blank=True, verbose_name='Теги')
+    date = models.DateTimeField('Дата создания', default=timezone.now, db_index=True)
+    rating = models.IntegerField('Рейтинг', default=0, db_index=True)
+    answers_count = models.PositiveIntegerField('Количество ответов', default=0)
 
     objects = QuestionManager()
 
@@ -57,7 +70,8 @@ class Question(Defaul_Model):
         return self.header
 
     def get_absolute_url(self):
-        return reverse('question', args=[self.pk])  # поставь имя своего url
+        return reverse('index', args=[self.pk])
+
 
 class AnswerManager(models.Manager):
     def for_question(self, question):
@@ -65,12 +79,24 @@ class AnswerManager(models.Manager):
                 .filter(question=question)
                 .order_by('-is_correct', '-rating', 'id'))
 
-class Answer(Defaul_Model):
-    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='answers')
-    author = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='answers')
-    content = models.TextField()
-    rating = models.IntegerField(default=0)
-    is_correct = models.BooleanField(default=False)
+    def page_of_new(self, answer, per_page=ANSWERS_PER_PAGE):
+        """Номер страницы, на которой лежит только что созданный ответ
+        (рейтинг 0, не правильный) при сортировке for_question()."""
+        before = (self.filter(question_id=answer.question_id)
+                  .filter(Q(is_correct=True) | Q(rating__gt=0) | Q(rating=0, id__lt=answer.id))
+                  .count())
+        return before // per_page + 1
+
+
+class Answer(VotableMixin, models.Model):
+    question = models.ForeignKey(Question, on_delete=models.CASCADE,
+                                 related_name='answers', verbose_name='Вопрос')
+    author = models.ForeignKey(Profile, on_delete=models.CASCADE,
+                               related_name='answers', verbose_name='Автор')
+    content = models.TextField('Текст ответа')
+    date = models.DateTimeField('Дата', default=timezone.now)
+    rating = models.IntegerField('Рейтинг', default=0, db_index=True)
+    is_correct = models.BooleanField('Правильный', default=False)
 
     objects = AnswerManager()
 
@@ -81,24 +107,29 @@ class Answer(Defaul_Model):
     def __str__(self):
         return f'Ответ #{self.pk} на вопрос #{self.question_id}'
 
-class AnswerLike(models.Model):
-    answer = models.ForeignKey(Answer, on_delete=models.CASCADE, related_name='likes')
-    user = models.ForeignKey(Profile, on_delete=models.CASCADE)
-    value = models.SmallIntegerField() # 1 или -1
 
-    class Meta:
-        unique_together = ('answer', 'user')
+VOTE_CHOICES = [(1, 'Лайк'), (-1, 'Дизлайк')]
 
-        verbose_name = 'Лайк ответа'
-        verbose_name_plural = 'Лайки ответов'
 
 class QuestionLike(models.Model):
-    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='likes')
-    user = models.ForeignKey(Profile, on_delete=models.CASCADE)
-    value = models.SmallIntegerField() # 1 или -1
+    user = models.ForeignKey(Profile, on_delete=models.CASCADE, verbose_name='Пользователь')
+    question = models.ForeignKey(Question, on_delete=models.CASCADE,
+                                 related_name='likes', verbose_name='Вопрос')
+    value = models.SmallIntegerField('Оценка', choices=VOTE_CHOICES, default=1)
 
     class Meta:
-        unique_together = ('question', 'user') # Юзер может лайкнуть вопрос только 1 раз
-
+        unique_together = ('user', 'question')
         verbose_name = 'Лайк вопроса'
         verbose_name_plural = 'Лайки вопросов'
+
+
+class AnswerLike(models.Model):
+    user = models.ForeignKey(Profile, on_delete=models.CASCADE, verbose_name='Пользователь')
+    answer = models.ForeignKey(Answer, on_delete=models.CASCADE,
+                               related_name='likes', verbose_name='Ответ')
+    value = models.SmallIntegerField('Оценка', choices=VOTE_CHOICES, default=1)
+
+    class Meta:
+        unique_together = ('user', 'answer')
+        verbose_name = 'Лайк ответа'
+        verbose_name_plural = 'Лайки ответов'

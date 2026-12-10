@@ -6,34 +6,42 @@
 <section class="form-page">
     <h1 class="page-title">Регистрация</h1>
 
-    <form class="auth-form" method="post" enctype="multipart/form-data">
-        {% csrf_token %} <!-- ДОБАВЛЕНО: Обязательно для форм с файлами -->
+    <form class="auth-form" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-error">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
 
         <div class="form-group">
             <label for="reg-login">Логин</label>
-            <input type="text" id="reg-login" name="username" placeholder="dr_pepper" required>
+            <input type="text" id="reg-login" name="username" placeholder="dr_pepper"
+                   value="{{ form.username.value|default_if_none:'' }}" required>
+            {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="form-group">
             <label for="reg-email">Email</label>
-            <input type="email" id="reg-email" name="email" placeholder="drpepper@mail.ru" required>
+            <input type="email" id="reg-email" name="email" placeholder="drpepper@mail.ru"
+                   value="{{ form.email.value|default_if_none:'' }}" required>
+            {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+            <label for="reg-name">Имя</label>
+            <input type="text" id="reg-name" name="first_name" placeholder="Иван"
+                   value="{{ form.first_name.value|default_if_none:'' }}" required>
+            {% for error in form.first_name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="form-group">
             <label for="reg-password">Пароль</label>
-            <input type="password" id="reg-password" name="password" placeholder="Минимум 8 символов" required minlength="8">
+            <input type="password" id="reg-password" name="password" placeholder="Минимум 8 символов" required>
+            {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="form-group">
             <label for="reg-password2">Повторите пароль</label>
-            <input type="password" id="reg-password2" name="password2" placeholder="Повторите пароль" required>
-        </div>
-
-        <div class="form-group avatar-group">
-            <label>Аватар</label>
-            <div class="avatar-upload">
-                <div class="avatar-controls">
-                    <input type="file" id="avatar" name="avatar" accept="image/*">
-                    <label for="avatar" class="btn-choose">Выбрать</label>
-                </div>
-            </div>
+            <input type="password" id="reg-password2" name="password_confirm" placeholder="Повторите пароль" required>
+            {% for error in form.password_confirm.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
 
         <button type="submit" class="btn-submit">Зарегистрироваться</button>

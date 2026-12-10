@@ -60,7 +60,7 @@ class AnswerAdmin(admin.ModelAdmin):
 
 @admin.register(QuestionLike)
 class QuestionLikeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'question')
+    list_display = ('id', 'user', 'question', 'value')
     raw_id_fields = ('user', 'question')
     search_fields = ('user__user__username',)
     list_filter = ('question__date',)
@@ -69,7 +69,7 @@ class QuestionLikeAdmin(admin.ModelAdmin):
 
 @admin.register(AnswerLike)
 class AnswerLikeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'answer')
+    list_display = ('id', 'user', 'answer', 'value')
     raw_id_fields = ('user', 'answer')
     search_fields = ('user__user__username',)
     list_filter = ('answer__date',)

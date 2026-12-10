@@ -15,17 +15,14 @@
     <div class="question-body">
         <p>{{ question.text }}</p>
         <div class="question-tags">
-            <!-- ИСПРАВЛЕНО: tags.all -->
             {% for tag in question.tags.all %}
             <a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a>
             {% endfor %}
         </div>
     </div>
 
-    <div class="rating-question">
-        <button class="btn up">▲</button>
-        <span class="score">{{ question.rating }}</span>
-        <button class="btn down">▼</button>
+    <div class="rating-question" data-vote-box data-kind="question" data-id="{{ question.id }}">
+        {% include 'questions/partials/vote_controls.html' with obj=question %}
     </div>
 </article>
 
@@ -33,28 +30,43 @@
     <h2>Ответы ({{ question.answers_count }})</h2>
 
     {% for answer in answers %}
-    <article class="offer {% if answer.is_correct %}correct{% endif %}">
+    <article class="offer {% if answer.is_correct %}correct{% endif %}" id="answer-{{ answer.id }}">
         <div class="answer-content">
             <p>{{ answer.content }}</p>
             <div class="answer-meta">
                 <span class="author">👤 {{ answer.author.user.username }}</span>
                 <span class="date">📅 {{ answer.date|date:"d.m.Y H:i" }}</span>
+                {% if is_question_author %}
+                <label class="correct-toggle">
+                    <input type="checkbox" class="correct-checkbox"
+                           data-question-id="{{ question.id }}" data-answer-id="{{ answer.id }}"
+                           {% if answer.is_correct %}checked{% endif %}>
+                    Правильный ответ
+                </label>
+                {% endif %}
             </div>
         </div>
-        <div class="offer-rating">
-            <button class="btn up">▲</button>
-            <span class="score">{{ answer.rating }}</span>
-            <button class="btn down">▼</button>
+        <div class="offer-rating" data-vote-box data-kind="answer" data-id="{{ answer.id }}">
+            {% include 'questions/partials/vote_controls.html' with obj=answer %}
         </div>
     </article>
+    {% empty %}
+    <p>Пока нет ни одного ответа.</p>
     {% endfor %}
 
-    <form class="new-answer" method="post">
-        {% csrf_token %} <!-- ДОБАВЛЕНО: Обязательно для POST-запросов -->
-        <h3>Ваш ответ</h3>
-        <textarea name="content" placeholder="Напишите ответ..." required></textarea>
-        <button type="submit" class="btn-submit">Отправить</button>
-    </form>
     {% include 'questions/partials/pagination.html' %}
+
+    <form class="new-answer" method="post">
+        {% csrf_token %}
+        <h3>Ваш ответ</h3>
+        {% if user.is_authenticated %}
+            <textarea name="content" placeholder="Напишите ответ..." required>{{ form.content.value|default_if_none:'' }}</textarea>
+            {% for error in form.content.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            <button type="submit" class="btn-submit">Отправить</button>
+        {% else %}
+            <textarea disabled placeholder="Войдите, чтобы ответить" title="Войдите, чтобы ответить"></textarea>
+            <button type="button" class="btn-submit" disabled title="Войдите, чтобы ответить">Отправить</button>
+        {% endif %}
+    </form>
 </section>
 {% endblock %}

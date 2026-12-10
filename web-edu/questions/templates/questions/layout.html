@@ -4,41 +4,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}Q&A — Найди ответ на любой вопрос{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'questions/css/base.css' %}">
     <link rel="icon" type="image/png" href="{% static 'questions/img/star-of-david-ico.png' %}">
+    <script src="{% static 'questions/js/votes.js' %}" defer></script>
 </head>
-<body>
+<body data-login-url="{% url 'login' %}"
+      data-vote-question-url="{% url 'vote_question' %}"
+      data-vote-answer-url="{% url 'vote_answer' %}"
+      data-correct-url="{% url 'mark_correct' %}">
 <div class="layout">
 
     <header class="navbar">
         <a href="{% url 'base' %}" class="logo" title="На главную"></a>
         <input type="text" class="search-input" placeholder="Поиск по вопросам...">
+
+        {% if user.is_authenticated %}
         <form action="{% url 'ask' %}" method="get" style="display: inline;">
             <button type="submit" class="create-question" title="Создать вопрос">+</button>
         </form>
+        {% else %}
+        <form action="{% url 'ask' %}" method="get" style="display: inline;">
+            <button type="submit"
+                    class="create-question{% if not user.is_authenticated %} is-disabled{% endif %}"
+                    title="{% if user.is_authenticated %}Создать вопрос{% else %}Войдите, чтобы задать вопрос{% endif %}">+</button>
+        </form>
+        {% endif %}
 
         {% block user %}
-        {% if user.is_authenticated %}
-        <div class="user-block">
-            <div class="user-avatar">
-                {% if user.profile.avatar %}
-                    <img src="{{ user.profile.avatar.url }}" alt="Аватар" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                {% else %}
-                    👤
-                {% endif %}
-            </div>
-            <div class="user-info">
-                <a href="{% url 'profile' %}" class="user-name">{{ user.username }}</a>
-            </div>
-        </div>
-        {% else %}
-        <a href="{% url 'login' %}" class="login" title="Войти"></a>
-        {% endif %}
+        {% include 'core/partials/user_block.html' %}
         {% endblock %}
     </header>
 
     <main class="main">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message message-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block main %}
         {% endblock %}
     </main>
@@ -59,7 +65,6 @@
             <hr>
             <ul class="best-members">
                 {% for member in best_members %}
-                <!-- ИСПРАВЛЕНО: member - это Profile, поэтому идем через .user -->
                 <li><a href="#">{{ member.user.username }}</a></li>
                 {% endfor %}
             </ul>

@@ -1,0 +1,11 @@
+{% if not user.is_authenticated %}
+<button type="button" class="btn up" data-vote="like" disabled title="Войдите, чтобы голосовать">▲</button>
+<span class="score">{{ obj.rating }}</span>
+<button type="button" class="btn down" data-vote="dislike" disabled title="Войдите, чтобы голосовать">▼</button>
+{% else %}
+<button type="button" class="btn up{% if obj.user_vote == 1 %} active{% endif %}" data-vote="like"
+        {% if obj.user_vote %}disabled title="Вы уже проголосовали"{% endif %}>▲</button>
+<span class="score">{{ obj.rating }}</span>
+<button type="button" class="btn down{% if obj.user_vote == -1 %} active{% endif %}" data-vote="dislike"
+        {% if obj.user_vote %}disabled title="Вы уже проголосовали"{% endif %}>▼</button>
+{% endif %}
