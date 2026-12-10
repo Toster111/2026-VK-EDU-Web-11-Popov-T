@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Q&A — Найди ответ на любой вопрос{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'questions/css/base.css' %}">
+    <link rel="icon" type="image/png" href="{% static 'questions/img/star-of-david-ico.png' %}">
+    <script src="{% static 'questions/js/votes.js' %}" defer></script>
+</head>
+<body data-login-url="{% url 'login' %}"
+      data-vote-question-url="{% url 'vote_question' %}"
+      data-vote-answer-url="{% url 'vote_answer' %}"
+      data-correct-url="{% url 'mark_correct' %}">
+<div class="layout">
+
+    <header class="navbar">
+        <a href="{% url 'base' %}" class="logo" title="На главную"></a>
+        <input type="text" class="search-input" placeholder="Поиск по вопросам...">
+
+        {% if user.is_authenticated %}
+        <form action="{% url 'ask' %}" method="get" style="display: inline;">
+            <button type="submit" class="create-question" title="Создать вопрос">+</button>
+        </form>
+        {% else %}
+        <form action="{% url 'ask' %}" method="get" style="display: inline;">
+            <button type="submit"
+                    class="create-question{% if not user.is_authenticated %} is-disabled{% endif %}"
+                    title="{% if user.is_authenticated %}Создать вопрос{% else %}Войдите, чтобы задать вопрос{% endif %}">+</button>
+        </form>
+        {% endif %}
+
+        {% block user %}
+        {% include 'core/partials/user_block.html' %}
+        {% endblock %}
+    </header>
+
+    <main class="main">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message message-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block main %}
+        {% endblock %}
+    </main>
+
+    <aside class="sidebar">
+        <div class="top-tegs">
+            <h3>🔥 Топ тегов недели</h3>
+            <hr>
+            <ul class="list-of-tags">
+                {% for tag in popular_tags %}
+                <li><a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="top-tegs">
+            <h3>🏆 Лучшие участники</h3>
+            <hr>
+            <ul class="best-members">
+                {% for member in best_members %}
+                <li><a href="#">{{ member.user.username }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </aside>
+
+    <footer>
+        <p>© 2026 — Создатель сайта</p>
+    </footer>
+
+</div>
+</body>
+</html>

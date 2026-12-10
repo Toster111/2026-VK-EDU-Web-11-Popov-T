@@ -1,0 +1,54 @@
+{% extends 'core/layout.html' %}
+
+{% block title %}Настройки профиля{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Настройки: {{ user.username }}</h1>
+
+    <form class="auth-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="prof-username">Ник</label>
+            <input type="text" id="prof-username" name="username"
+                   value="{{ form.username.value|default_if_none:'' }}" required>
+            {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="prof-email">Email</label>
+            <input type="email" id="prof-email" name="email"
+                   value="{{ form.email.value|default_if_none:'' }}" required>
+            {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="form-group avatar-group">
+            <label>Аватар</label>
+            <div class="avatar-upload">
+                <div class="avatar-preview">
+                    {% if user.profile.avatar %}
+                        <img src="{{ user.profile.avatar.url }}" alt="Аватар" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                    {% endif %}
+                </div>
+                <div class="avatar-controls">
+                    <input type="file" id="prof-avatar" name="avatar" accept="image/*">
+                    <label for="prof-avatar" class="btn-choose">Выбрать</label>
+                </div>
+            </div>
+            <span class="field-hint">JPG, PNG, GIF или WEBP, не больше 2 МБ</span>
+            {% for error in form.avatar.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="confims">
+            <button type="submit" class="btn-submit">Сохранить</button>
+            <button type="submit" form="logout-form" class="btn-out">Выйти</button>
+        </div>
+    </form>
+
+    <form id="logout-form" method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'base' %}">
+    </form>
+</section>
+{% endblock %}
