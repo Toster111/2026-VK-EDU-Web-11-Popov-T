@@ -12,3 +12,4 @@ redis
 django-redis
 celery-redbeat
 packaging
+gunicorn
