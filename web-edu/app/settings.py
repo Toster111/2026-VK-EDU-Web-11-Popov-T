@@ -98,3 +98,37 @@ if DEBUG:
     import socket
     hostname, _, ips = socket.gethostbyname_ex(socket.gethostname())
     INTERNAL_IPS = ["127.0.0.1", "0.0.0.0"] + [".".join(ip.split(".")[:-1] + ["1"]) for ip in ips]
+
+from celery.schedules import crontab
+
+REDIS_HOST = env('REDIS_HOST')
+REDIS_PORT = env('REDIS_PORT')
+REDIS_BROKER_DB = env('REDIS_BROKER_DB')
+REDIS_CACHE_DB = env('REDIS_CACHE_DB')
+REDIS_BEAT_DB = env('REDIS_BEAT_DB')
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}",
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        "TIMEOUT": 60 * 10,
+    }
+}
+
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}"
+CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+CELERY_BEAT_SCHEDULER = "redbeat.RedBeatScheduler"
+CELERY_REDBEAT_REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+CELERY_BEAT_SCHEDULE = {
+    'update-popular-tags': {
+        'task': 'questions.tasks.update_popular_tags',
+        'schedule': crontab(minute='*/10'),
+    },
+    'update-best-members': {
+        'task': 'questions.tasks.update_best_members',
+        'schedule': crontab(minute='*/5'),
+    },
+}
