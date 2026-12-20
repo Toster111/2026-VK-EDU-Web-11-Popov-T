@@ -13,8 +13,20 @@ class ProfileInline(admin.StackedInline):
 
 class AnswerInline(admin.TabularInline):
     model = Answer
+    fields = ('author_name', 'content', 'rating', 'is_correct')
+    readonly_fields = ('author_name',)
     extra = 0
-    raw_id_fields = ('author',)
+    show_change_link = True
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('author__user')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description='Автор')
+    def author_name(self, obj):
+        return obj.author.user.username
 
 
 admin.site.unregister(User)

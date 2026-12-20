@@ -1,4 +1,4 @@
-{% extends 'questions/layout.html' %}
+{% extends 'core/layout.html' %}
 
 {% block title %}Q&A — Новые вопросы{% endblock %}
 
@@ -14,9 +14,11 @@
         <a href="{% url 'hot' %}" class="actual-question">Актуальные</a>
     </div>
 
-    <div class="container">
+    <div class="question-list">
         {% for question in questions %}
-         {% include 'questions/partials/questions.html' with question=question %}
+            {% include 'questions/partials/questions.html' with question=question %}
+        {% empty %}
+            <p class="empty-state">Пока нет ни одного вопроса</p>
         {% endfor %}
     </div>
     {% include 'questions/partials/pagination.html' %}

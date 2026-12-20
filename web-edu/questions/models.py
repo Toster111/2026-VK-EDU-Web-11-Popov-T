@@ -5,7 +5,8 @@ from django.utils import timezone
 
 from core.models import Profile
 
-ANSWERS_PER_PAGE = 5
+QUESTIONS_PER_PAGE = 20
+ANSWERS_PER_PAGE = 30
 
 
 class AlreadyVoted(Exception):
@@ -79,13 +80,14 @@ class AnswerManager(models.Manager):
                 .filter(question=question)
                 .order_by('-is_correct', '-rating', 'id'))
 
-    def page_of_new(self, answer, per_page=ANSWERS_PER_PAGE):
-        """Номер страницы, на которой лежит только что созданный ответ
-        (рейтинг 0, не правильный) при сортировке for_question()."""
-        before = (self.filter(question_id=answer.question_id)
-                  .filter(Q(is_correct=True) | Q(rating__gt=0) | Q(rating=0, id__lt=answer.id))
-                  .count())
-        return before // per_page + 1
+    def page_of(self, answer, per_page=ANSWERS_PER_PAGE):
+        """Номер страницы, на которой ответ стоит при порядке for_question()."""
+        before = Q(is_correct=answer.is_correct) & (
+            Q(rating__gt=answer.rating) | Q(rating=answer.rating, id__lt=answer.id))
+        if not answer.is_correct:
+            before |= Q(is_correct=True)   # все правильные ответы стоят выше неправильного
+        position = self.filter(question_id=answer.question_id).filter(before).count()
+        return position // per_page + 1
 
 
 class Answer(VotableMixin, models.Model):

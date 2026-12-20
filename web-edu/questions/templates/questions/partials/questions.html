@@ -8,8 +8,12 @@
             {% for tag in question.tags.all %}
                 <a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a>
             {% endfor %}
-            <span class="author">👤 {{ question.author.user.username }}</span>
+            <span class="author-line">
+                {% include 'core/partials/avatar.html' with profile=question.author size='sm' %}
+                <span class="author">{{ question.author.user.username }}</span>
+            </span>
             <span class="date">📅 {{ question.date|date:"d.m.Y H:i" }}</span>
+            <span class="answers-count">💬 Ответов: {{ question.answers_count }}</span>
         </div>
     </div>
     <div class="rating" data-vote-box data-kind="question" data-id="{{ question.id }}">

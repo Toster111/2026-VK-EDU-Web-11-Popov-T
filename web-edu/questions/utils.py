@@ -1,14 +1,12 @@
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
-
-def paginate(objects_list, request, per_page=5):
+def paginate(objects_list, request, per_page=20):
     paginator = Paginator(objects_list, per_page)
     try:
         return paginator.page(request.GET.get('page', 1))
-    except PageNotAnInteger:
+    except (PageNotAnInteger, EmptyPage):
+        # ?page=abc, 0, -1, 9999: первая страница
         return paginator.page(1)
-    except EmptyPage:
-        return paginator.page(paginator.num_pages)
 
 
 def attach_votes(user, objects, like_model, field):

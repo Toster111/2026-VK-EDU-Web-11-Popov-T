@@ -10,27 +10,29 @@ from core.utils import get_profile
 from .forms import (QuestionForm, AnswerForm, QuestionVoteForm, AnswerVoteForm,
                     CorrectAnswerForm)
 from .models import (Question, Answer, Tag, QuestionLike, AnswerLike, AlreadyVoted,
-                     ANSWERS_PER_PAGE)
+                     ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE)
 from .utils import paginate, attach_votes
 
 
-def base(request):
-    page_obj = paginate(Question.objects.new(), request)
+def _questions_page(request, queryset):
+    page_obj = paginate(queryset, request, per_page=QUESTIONS_PER_PAGE)
     questions = attach_votes(request.user, page_obj.object_list, QuestionLike, 'question')
+    return questions, page_obj
+
+
+def base(request):
+    questions, page_obj = _questions_page(request, Question.objects.new())
     return render(request, 'questions/base.html', {'questions': questions, 'page_obj': page_obj})
 
 
 def hot(request):
-    page_obj = paginate(Question.objects.best(), request)
-    questions = attach_votes(request.user, page_obj.object_list, QuestionLike, 'question')
-    return render(request, 'questions/hot.html',
-                  {'hot_questions': questions, 'page_obj': page_obj})
+    questions, page_obj = _questions_page(request, Question.objects.best())
+    return render(request, 'questions/hot.html', {'hot_questions': questions, 'page_obj': page_obj})
 
 
 def tags(request, tag):
     get_object_or_404(Tag, name=tag)
-    page_obj = paginate(Question.objects.by_tag(tag), request)
-    questions = attach_votes(request.user, page_obj.object_list, QuestionLike, 'question')
+    questions, page_obj = _questions_page(request, Question.objects.by_tag(tag))
     return render(request, 'questions/tags.html',
                   {'questions': questions, 'page_obj': page_obj, 'current_tag': tag})
 
@@ -57,7 +59,7 @@ def index(request, question_id):
         form = AnswerForm(request.POST, question=question, author=get_profile(request.user))
         if form.is_valid():
             answer = form.save()
-            page = Answer.objects.page_of_new(answer)
+            page = Answer.objects.page_of(answer)
             url = reverse('index', args=[question.id])
             return redirect(f'{url}?page={page}#answer-{answer.id}')
     else:
