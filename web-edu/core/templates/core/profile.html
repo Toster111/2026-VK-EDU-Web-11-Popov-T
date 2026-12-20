@@ -1,0 +1,32 @@
+{% extends 'core/layout.html' %}
+
+{% block title %}Настройки профиля{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Настройки: {{ user.username }}</h1>
+
+    <div class="mb-3">
+        {% include 'core/partials/avatar.html' with profile=user.profile size='lg' %}
+    </div>
+
+    <form class="auth-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="form-error">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+        {% include 'core/partials/field.html' with field=form.username %}
+        {% include 'core/partials/field.html' with field=form.email %}
+        {% include 'core/partials/field.html' with field=form.avatar %}
+        <div class="confims">
+            <button type="submit" class="btn-submit">Сохранить</button>
+            <button type="submit" form="logout-form" class="btn-out">Выйти</button>
+        </div>
+    </form>
+
+    <form id="logout-form" method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'base' %}">
+    </form>
+</section>
+{% endblock %}

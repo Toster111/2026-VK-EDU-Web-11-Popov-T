@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vk_proj/
+
+# окружение и секреты
+.env
+.env.local
+.env.docker
+
+# данные и сгенерированные файлы
+*.sqlite3
+staticfiles/
+uploads/
+
+# редакторы и ОС
+.idea/
+.vscode/
+.DS_Store
+*.log

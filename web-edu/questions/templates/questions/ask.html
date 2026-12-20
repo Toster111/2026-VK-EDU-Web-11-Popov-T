@@ -1,0 +1,19 @@
+{% extends 'core/layout.html' %}
+
+{% block title %}Создание вопроса{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Создание нового вопроса</h1>
+    <form class="auth-form question-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="form-error">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+        {% include 'core/partials/field.html' with field=form.header vertical=True %}
+        {% include 'core/partials/field.html' with field=form.text vertical=True %}
+        {% include 'core/partials/field.html' with field=form.tags vertical=True %}
+        <button type="submit" class="btn-submit">Опубликовать вопрос</button>
+    </form>
+</section>
+{% endblock %}

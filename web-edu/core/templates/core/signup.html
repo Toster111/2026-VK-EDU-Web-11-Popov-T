@@ -1,0 +1,22 @@
+{% extends 'core/layout.html' %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block main %}
+<section class="form-page">
+    <h1 class="page-title">Регистрация</h1>
+    <form class="auth-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="form-error">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+        {% include 'core/partials/field.html' with field=form.username %}
+        {% include 'core/partials/field.html' with field=form.email %}
+        {% include 'core/partials/field.html' with field=form.first_name %}
+        {% include 'core/partials/field.html' with field=form.password %}
+        {% include 'core/partials/field.html' with field=form.password_confirm %}
+        <button type="submit" class="btn-submit">Зарегистрироваться</button>
+        <p class="form-hint">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+    </form>
+</section>
+{% endblock %}

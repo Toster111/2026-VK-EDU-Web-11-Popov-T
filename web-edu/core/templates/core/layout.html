@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Q&A — Найди ответ на любой вопрос{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'core/css/base.css' %}?v=4">
+    <link rel="icon" type="image/png" href="{% static 'core/img/star-of-david-ico.png' %}?v=4">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="{% static 'core/js/votes.js' %}?v=4" defer></script>
+</head>
+<body data-login-url="{% url 'login' %}"
+      data-vote-question-url="{% url 'vote_question' %}"
+      data-vote-answer-url="{% url 'vote_answer' %}"
+      data-correct-url="{% url 'mark_correct' %}">
+<div class="container-xxl page">
+
+    <header class="site-header">
+        <a href="{% url 'base' %}" class="logo" title="На главную"></a>
+        <input type="text" class="search-input" placeholder="Поиск по вопросам...">
+        {% if user.is_authenticated %}
+            <form action="{% url 'ask' %}" method="get">
+                <button type="submit" class="create-question" title="Создать вопрос">+</button>
+            </form>
+        {% else %}
+            <span title="Войдите, чтобы задать вопрос">
+                <button type="button" class="create-question" disabled>+</button>
+            </span>
+        {% endif %}
+        {% block user %}
+        {% include 'core/partials/user_block.html' %}
+        {% endblock %}
+    </header>
+
+    <div class="row g-4">
+        <main class="col-12 col-lg-9 main">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+            </div>
+            {% endfor %}
+            {% block main %}{% endblock %}
+        </main>
+
+        <aside class="col-12 col-lg-3">
+            <div class="sidebar">
+                <div class="top-tegs">
+                    <h3>🔥 Популярные теги</h3>
+                    <hr>
+                    <ul class="list-of-tags">
+                        {% for tag in popular_tags %}
+                        <li><a href="{% url 'tags' tag.name %}" class="tag">{{ tag.name }}</a></li>
+                        {% empty %}
+                        <li class="text-muted">Пока нет тегов</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="top-tegs">
+                    <h3>🏆 Лучшие участники</h3>
+                    <hr>
+                    <ul class="best-members">
+                        {% for member in best_members %}
+                        <li><a href="#">{{ member.user.username }}</a></li>
+                        {% empty %}
+                        <li class="text-muted">Пока нет активных участников</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        <p>© 2026 — Создатель сайта</p>
+    </footer>
+</div>
+</body>
+</html>

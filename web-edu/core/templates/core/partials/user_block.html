@@ -1,0 +1,18 @@
+{% if user.is_authenticated %}
+<div class="user-block">
+    {% include 'core/partials/avatar.html' with profile=user.profile size='md' %}
+    <div class="user-info">
+        <a href="{% url 'profile' %}" class="user-name" title="{{ user.username }}">{{ user.username }}</a>
+        <form method="post" action="{% url 'logout' %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn-out" title="Выйти">Выйти</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="guest-block">
+    <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="login" title="Войти"></a>
+    <a href="{% url 'signup' %}" class="register">Регистрация</a>
+</div>
+{% endif %}
