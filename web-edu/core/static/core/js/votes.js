@@ -11,7 +11,7 @@
       credentials: 'same-origin',
     });
     let json = null;
-    try { json = await response.json(); } catch (e) { /* ответ не JSON */ }
+    try { json = await response.json(); } catch (e) {  }
     return {status: response.status, ok: response.ok, data: json};
   }
 
@@ -26,7 +26,6 @@
       403: 'Доступ запрещён (возможно, устарела сессия — обновите страницу).',
       404: 'Объект не найден.',
       405: 'Неверный метод запроса.',
-      409: 'Вы уже голосовали.',
     };
     alert((res.data && res.data.error) || defaults[res.status] || 'Ошибка запроса (' + res.status + ')');
   }
@@ -35,12 +34,14 @@
     return box.querySelectorAll('button[data-vote]');
   }
 
-  function lockVotes(box, clicked) {
+  function renderVote(box, vote) {
     voteButtons(box).forEach(function (b) {
-      b.disabled = true;
-      b.title = 'Вы уже проголосовали';
+      const mine = (b.dataset.vote === 'like' && vote === 1) ||
+                   (b.dataset.vote === 'dislike' && vote === -1);
+      b.classList.toggle('active', mine);
+      b.setAttribute('aria-pressed', mine ? 'true' : 'false');
+      b.title = mine ? 'Отменить голос' : (b.dataset.vote === 'like' ? 'Нравится' : 'Не нравится');
     });
-    if (clicked) clicked.classList.add('active');
   }
 
   document.addEventListener('click', async function (e) {
@@ -55,17 +56,13 @@
       const res = await post(url, {id: box.dataset.id, type: btn.dataset.vote});
       if (res.ok) {
         box.querySelector('.score').textContent = res.data.rating;
-        lockVotes(box, btn);
+        renderVote(box, res.data.vote);
       } else {
         handleError(res);
-        if (res.status === 409) {
-          lockVotes(box, null);
-        } else {
-          voteButtons(box).forEach(function (b) { b.disabled = false; });
-        }
       }
     } catch (err) {
       alert('Не удалось связаться с сервером.');
+    } finally {
       voteButtons(box).forEach(function (b) { b.disabled = false; });
     }
   });
@@ -74,10 +71,12 @@
     const checkbox = e.target.closest('.correct-checkbox');
     if (!checkbox) return;
     const wanted = checkbox.checked;
+    checkbox.disabled = true;
     try {
       const res = await post(cfg.correctUrl, {
         question_id: checkbox.dataset.questionId,
         answer_id: checkbox.dataset.answerId,
+        is_correct: wanted ? 'true' : 'false',
       });
       if (res.ok) {
         document.querySelectorAll('.correct-checkbox').forEach(function (c) {
@@ -92,6 +91,8 @@
     } catch (err) {
       checkbox.checked = !wanted;
       alert('Не удалось связаться с сервером.');
+    } finally {
+      checkbox.disabled = false;
     }
   });
 })();
