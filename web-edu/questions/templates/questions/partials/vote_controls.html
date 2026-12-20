@@ -4,8 +4,10 @@
 <button type="button" class="vote-btn" data-vote="dislike" disabled title="Войдите, чтобы голосовать">▼</button>
 {% else %}
 <button type="button" class="vote-btn{% if obj.user_vote == 1 %} active{% endif %}" data-vote="like"
-        {% if obj.user_vote %}disabled title="Вы уже проголосовали"{% endif %}>▲</button>
+        aria-pressed="{% if obj.user_vote == 1 %}true{% else %}false{% endif %}"
+        title="{% if obj.user_vote == 1 %}Отменить голос{% else %}Нравится{% endif %}">▲</button>
 <span class="score">{{ obj.rating }}</span>
 <button type="button" class="vote-btn{% if obj.user_vote == -1 %} active{% endif %}" data-vote="dislike"
-        {% if obj.user_vote %}disabled title="Вы уже проголосовали"{% endif %}>▼</button>
+        aria-pressed="{% if obj.user_vote == -1 %}true{% else %}false{% endif %}"
+        title="{% if obj.user_vote == -1 %}Отменить голос{% else %}Не нравится{% endif %}">▼</button>
 {% endif %}

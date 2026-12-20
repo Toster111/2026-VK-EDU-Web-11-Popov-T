@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from core.utils import get_profile
 from .forms import (QuestionForm, AnswerForm, QuestionVoteForm, AnswerVoteForm,
                     CorrectAnswerForm)
-from .models import (Question, Answer, Tag, QuestionLike, AnswerLike, AlreadyVoted,
+from .models import (Question, Answer, Tag, QuestionLike, AnswerLike,
                      ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE)
 from .utils import paginate, attach_votes
 
@@ -85,11 +85,8 @@ def _vote(request, form_class):
     if not form.is_valid():
         status = 404 if form.has_error('id', 'not_found') else 400
         return JsonResponse({'error': 'Некорректный запрос.', 'details': form.errors}, status=status)
-    try:
-        rating = form.obj.vote(get_profile(request.user), form.value)
-    except AlreadyVoted:
-        return JsonResponse({'error': 'Вы уже голосовали.'}, status=409)
-    return JsonResponse({'rating': rating, 'vote': form.value})
+    rating, vote = form.obj.vote(get_profile(request.user), form.value)
+    return JsonResponse({'rating': rating, 'vote': vote})
 
 
 @require_POST
@@ -116,5 +113,5 @@ def mark_correct(request):
             status = 400
         message = form.non_field_errors()[0] if form.non_field_errors() else 'Некорректный запрос.'
         return JsonResponse({'error': message}, status=status)
-    answer = form.save()
-    return JsonResponse({'answer_id': answer.id, 'is_correct': answer.is_correct})
+    is_correct = form.save()
+    return JsonResponse({'answer_id': form.answer.pk, 'is_correct': is_correct})

@@ -5,28 +5,36 @@ from django.utils import timezone
 
 from core.models import Profile
 
+from .validators import validate_tag_name
+
 QUESTIONS_PER_PAGE = 20
 ANSWERS_PER_PAGE = 30
-
-
-class AlreadyVoted(Exception):
-    pass
-
 
 class VotableMixin:
     @transaction.atomic
     def vote(self, profile, value):
-        """Один голос на пользователя. Возвращает новый рейтинг."""
-        _, created = self.likes.get_or_create(user=profile, defaults={'value': value})
-        if not created:
-            raise AlreadyVoted()
-        type(self)._default_manager.filter(pk=self.pk).update(rating=F('rating') + value)
-        self.refresh_from_db(fields=['rating'])
-        return self.rating
+        """Ставит, меняет или снимает голос. Возвращает (рейтинг, оценка пользователя: 1, -1 или 0)."""
+        model = type(self)
+        model._default_manager.select_for_update().get(pk=self.pk)  # блокировка строки объекта
 
+        like = self.likes.filter(user=profile).first()
+        if like is None:
+            self.likes.create(user=profile, value=value)
+            delta, current = value, value
+        elif like.value == value:
+            like.delete()                      # тот же голос второй раз: отмена
+            delta, current = -value, 0
+        else:
+            like.value = value                 # противоположный голос: смена
+            like.save(update_fields=['value'])
+            delta, current = 2 * value, value
+
+        model._default_manager.filter(pk=self.pk).update(rating=F('rating') + delta)
+        self.refresh_from_db(fields=['rating'])
+        return self.rating, current
 
 class Tag(models.Model):
-    name = models.CharField('Название', max_length=50, unique=True)
+    name = models.CharField('Название', max_length=50, unique=True, validators=[validate_tag_name])
     popularity = models.PositiveIntegerField('Популярность', default=0, db_index=True)
 
     class Meta:
@@ -105,6 +113,11 @@ class Answer(VotableMixin, models.Model):
     class Meta:
         verbose_name = 'Ответ'
         verbose_name_plural = 'Ответы'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['question'], condition=Q(is_correct=True),
+                name='unique_correct_answer_per_question'),
+        ]
 
     def __str__(self):
         return f'Ответ #{self.pk} на вопрос #{self.question_id}'

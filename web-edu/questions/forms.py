@@ -5,7 +5,9 @@ from django.db.models import F
 
 from .models import Question, Answer, Tag
 
-MAX_TAGS = 5
+from .validators import validate_tag_name
+
+MAX_TAGS = 3
 
 
 class QuestionForm(forms.ModelForm):
@@ -46,8 +48,10 @@ class QuestionForm(forms.ModelForm):
             name = part.strip()
             if not name:
                 continue
-            if len(name) > 50:
-                raise ValidationError('Тег не может быть длиннее 50 символов.')
+            try:
+                validate_tag_name(name)
+            except ValidationError as error:
+                raise ValidationError(f'Тег «{name}»: {error.messages[0]}')
             if name.lower() not in [n.lower() for n in names]:
                 names.append(name)
         if not names:
@@ -131,6 +135,7 @@ class CorrectAnswerForm(forms.Form):
     """Валидация AJAX-запроса «правильный ответ»."""
     question_id = forms.IntegerField(min_value=1)
     answer_id = forms.IntegerField(min_value=1)
+    is_correct = forms.BooleanField(required=False)  # 'true' / 'false': желаемое состояние
 
     def __init__(self, *args, profile, **kwargs):
         super().__init__(*args, **kwargs)
@@ -152,13 +157,14 @@ class CorrectAnswerForm(forms.Form):
                                   code='forbidden')
         return cleaned
 
-    @transaction.atomic
     def save(self):
-        """Переключает отметку. Правильный ответ у вопроса только один."""
-        if self.answer.is_correct:
-            self.answer.is_correct = False
-        else:
-            Answer.objects.filter(question=self.question, is_correct=True).update(is_correct=False)
-            self.answer.is_correct = True
-        self.answer.save(update_fields=['is_correct'])
-        return self.answer
+        """Выставляет желаемое состояние. Правильный ответ у вопроса не больше одного."""
+        wanted = self.cleaned_data['is_correct']
+        with transaction.atomic():
+            # блокировка вопроса: параллельные запросы по одному вопросу идут по очереди
+            Question.objects.select_for_update().get(pk=self.question.pk)
+            if wanted:
+                Answer.objects.filter(question_id=self.question.pk, is_correct=True) \
+                    .exclude(pk=self.answer.pk).update(is_correct=False)
+            Answer.objects.filter(pk=self.answer.pk).update(is_correct=wanted)
+        return wanted
